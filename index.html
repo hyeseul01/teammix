@@ -2,14 +2,19 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>스마트 체육수업 팀 믹서 (PE Team Mix Studio)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Pretendard', sans-serif; }
+        /* 태블릿/모바일 화면 최상단 당겨서 새로고침(Pull-to-Refresh) 차단 */
+        html, body {
+            font-family: 'Pretendard', sans-serif;
+            overscroll-behavior-y: none;
+            -webkit-overflow-scrolling: touch;
+        }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -34,17 +39,18 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <!-- 학생 모드 전환 버튼 -->
-                <button id="btn-toggle-student-mode" onclick="toggleStudentMode()" class="px-3.5 py-1.5 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
+                <button id="btn-toggle-student-mode" onclick="handleModeSwitchClick()" class="px-3.5 py-1.5 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-chalkboard-user"></i>
                     <span>학생 모드 전환</span>
                 </button>
-                <!-- 앱스 스크립트 주소 설정 버튼 -->
+                <button onclick="togglePinSettingsModal(true)" class="teacher-only px-3 py-1.5 text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-all flex items-center gap-1.5 border border-slate-700" title="교사 복귀 비밀번호 설정">
+                    <i class="fa-solid fa-key text-amber-400"></i>
+                    <span class="hidden lg:inline">비밀번호 설정</span>
+                </button>
                 <button onclick="toggleApiModal(true)" class="teacher-only px-3 py-1.5 text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg transition-all flex items-center gap-1.5 border border-slate-700" title="구글 시트 연동 URL 설정">
                     <i class="fa-solid fa-link"></i>
                     <span class="hidden md:inline">시트 주소 설정</span>
                 </button>
-                <!-- 이전 기록 버튼 -->
                 <button id="btn-open-history" class="teacher-only px-3 py-1.5 text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-indigo-300 rounded-lg transition-all flex items-center gap-1.5 border border-slate-700">
                     <i class="fa-solid fa-clock-rotate-left"></i>
                     <span class="hidden sm:inline">이전 기록</span>
@@ -142,8 +148,8 @@
                         <i class="fa-solid fa-chart-pie text-indigo-600"></i>
                         현재 선택 학급 학생 현황
                     </h3>
-                    <button onclick="generateIndividualTournamentFromRoster('ALL')" class="px-3 py-1.5 text-xs font-extrabold bg-amber-500 text-white hover:bg-amber-600 rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
-                        <i class="fa-solid fa-user-ninja"></i> 선택 학급 개인전 대진표 바로 생성
+                    <button onclick="generateIndividualTournamentFromRoster('GENDER_SPLIT')" class="px-3 py-1.5 text-xs font-extrabold bg-amber-500 text-white hover:bg-amber-600 rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-user-ninja"></i> 선택 학급 남/여 개인전 바로 생성
                     </button>
                 </div>
                 
@@ -177,7 +183,6 @@
 
             <!-- Student Tables -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Male Students Table -->
                 <div class="bg-white rounded-2xl shadow-sm border border-blue-200 overflow-hidden">
                     <div class="px-4 py-3 bg-blue-50 border-b border-blue-100 flex items-center justify-between">
                         <h3 class="font-bold text-sm text-blue-900 flex items-center gap-1.5">
@@ -201,7 +206,6 @@
                     </div>
                 </div>
 
-                <!-- Female Students Table -->
                 <div class="bg-white rounded-2xl shadow-sm border border-pink-200 overflow-hidden">
                     <div class="px-4 py-3 bg-pink-50 border-b border-pink-100 flex items-center justify-between">
                         <h3 class="font-bold text-sm text-pink-900 flex items-center gap-1.5">
@@ -420,12 +424,12 @@
                     <div>
                         <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-sitemap text-amber-500"></i>
-                            토너먼트 대진표 <span id="tourney-student-hint" class="hidden text-xs font-bold text-emerald-600">(경기 승리자 클릭 가능)</span>
+                            토너먼트 대진표 <span id="tourney-student-hint" class="hidden text-xs font-bold text-emerald-600">(승자 클릭 진출 · 재클릭 시 취소)</span>
                         </h2>
-                        <p class="text-xs text-slate-500 mt-1">승리한 팀 또는 학생 박스를 클릭하면 다음 라운드로 자동 진출합니다.</p>
+                        <p class="text-xs text-slate-500 mt-1">승리한 팀·학생을 클릭하면 다음 라운드로 진출하며, 잘못 누른 경우 다시 클릭하면 취소됩니다. (부전승 최소화 적용)</p>
                     </div>
                     
-                    <!-- 팀전 / 개인전 전환 스위치 (교사 모드 전용) -->
+                    <!-- 팀전 / 개인전 전환 스위치 -->
                     <div class="teacher-only inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start">
                         <button id="btn-tourney-mode-TEAM" onclick="switchTournamentMode('TEAM')" class="px-4 py-1.5 text-xs font-extrabold rounded-lg transition-all bg-indigo-600 text-white shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-people-group"></i> 팀전 대진표
@@ -438,7 +442,7 @@
                     <!-- 학생 모드 전용 우측 버튼 -->
                     <div id="tourney-student-actions" class="hidden flex items-center gap-2">
                         <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
-                            <i class="fa-solid fa-lock text-slate-400 mr-1"></i> 대진표 수정 잠금됨
+                            <i class="fa-solid fa-lock text-slate-400 mr-1"></i> 대진표 구조 잠금됨
                         </span>
                         <button onclick="downloadAsImage('tournament-capture-area', '토너먼트_대진표')" class="px-3 py-1.5 text-xs font-bold bg-sky-600 text-white hover:bg-sky-500 rounded-lg flex items-center gap-1">
                             <i class="fa-solid fa-image"></i> 이미지 저장
@@ -462,10 +466,10 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="shuffleAllBrackets()" class="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg border border-indigo-200 flex items-center gap-1">
-                            <i class="fa-solid fa-shuffle"></i> 대진 추첨(섞기)
+                            <i class="fa-solid fa-shuffle"></i> 전체 대진 다시 추첨
                         </button>
                         <button onclick="resetAllBrackets()" class="px-3 py-1.5 text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg border border-rose-200 flex items-center gap-1">
-                            <i class="fa-solid fa-rotate-left"></i> 승패 초기화
+                            <i class="fa-solid fa-rotate-left"></i> 전체 승패 초기화
                         </button>
                         <button onclick="downloadAsImage('tournament-capture-area', '토너먼트_대진표')" class="px-3 py-1.5 text-xs font-bold bg-sky-600 text-white hover:bg-sky-500 rounded-lg flex items-center gap-1">
                             <i class="fa-solid fa-image"></i> 이미지 저장
@@ -476,19 +480,19 @@
                 <!-- 개인전 전용 컨트롤 -->
                 <div id="tourney-controls-INDIVIDUAL" class="teacher-only hidden pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="generateIndividualTournamentFromRoster('ALL')" class="px-3.5 py-1.5 text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-users"></i> 선택 학급 전체 개인전 (남녀 통합)
-                        </button>
                         <button onclick="generateIndividualTournamentFromRoster('GENDER_SPLIT')" class="px-3.5 py-1.5 text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-venus-mars"></i> 남/여 분리 개인전 (남학생부 · 여학생부)
+                        </button>
+                        <button onclick="generateIndividualTournamentFromRoster('ALL')" class="px-3.5 py-1.5 text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-users"></i> 선택 학급 전체 개인전 (남녀 통합)
                         </button>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="shuffleAllBrackets()" class="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg border border-indigo-200 flex items-center gap-1">
-                            <i class="fa-solid fa-shuffle"></i> 시드 다시 섞기
+                            <i class="fa-solid fa-shuffle"></i> 전체 시드 다시 섞기
                         </button>
                         <button onclick="resetAllBrackets()" class="px-3 py-1.5 text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg border border-rose-200 flex items-center gap-1">
-                            <i class="fa-solid fa-rotate-left"></i> 승패 초기화
+                            <i class="fa-solid fa-rotate-left"></i> 전체 승패 초기화
                         </button>
                         <button onclick="downloadAsImage('tournament-capture-area', '개인전_토너먼트_대진표')" class="px-3 py-1.5 text-xs font-bold bg-sky-600 text-white hover:bg-sky-500 rounded-lg flex items-center gap-1">
                             <i class="fa-solid fa-image"></i> 이미지 저장
@@ -516,7 +520,51 @@
 
     </main>
 
-    <!-- Modal: API URL 설정 (깃허브 연동용) -->
+    <!-- Modal: 교사 인증 비밀번호 입력 -->
+    <div id="modal-teacher-auth" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-amber-500"></i> 교사 설정 모드 잠금 해제
+                </h3>
+                <button onclick="toggleTeacherAuthModal(false)" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">학생들의 임의 조작을 방지하기 위해 교사 비밀번호를 입력해 주세요.</p>
+            <form onsubmit="verifyTeacherPin(event)" class="space-y-3">
+                <input type="password" id="input-verify-pin" required placeholder="비밀번호 입력" autocomplete="off" class="w-full text-center text-base tracking-widest font-bold px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                <p id="pin-error-msg" class="hidden text-xs text-rose-600 font-bold text-center">비밀번호가 일치하지 않습니다.</p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleTeacherAuthModal(false)" class="px-4 py-2 text-xs font-semibold bg-slate-100 text-slate-700 rounded-lg">취소</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">확인</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: 교사 비밀번호 변경 설정 -->
+    <div id="modal-pin-settings" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-amber-500"></i> 교사 복귀 비밀번호 설정
+                </h3>
+                <button onclick="togglePinSettingsModal(false)" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">학생 모드에서 교사 설정으로 돌아올 때 사용할 비밀번호를 지정합니다. (기본값: <b>1234</b>)</p>
+            <form onsubmit="saveNewTeacherPin(event)" class="space-y-3">
+                <div>
+                    <label class="text-xs font-semibold text-slate-600 block mb-1">새 비밀번호</label>
+                    <input type="password" id="input-new-pin" required placeholder="새 비밀번호 입력" class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="togglePinSettingsModal(false)" class="px-4 py-2 text-xs font-semibold bg-slate-100 text-slate-700 rounded-lg">취소</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: API URL 설정 -->
     <div id="modal-api" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
             <div class="flex justify-between items-center mb-3">
@@ -608,12 +656,44 @@
 
     <script>
         // =========================================================================
-        // ★ 여기에 구글 앱스 스크립트 웹 앱 주소(.../exec)를 붙여넣으세요!
+        // ★ 1. 구글 앱스 스크립트 웹 앱 주소(.../exec)를 붙여넣으세요!
         // =========================================================================
         const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyERFvyIN3TC1Y5bUfQKEIdsGknEC_L27nrVqzLGTfkHAGM-aW8ehqTomKdw0Duv5sy/exec";
 
+        // =========================================================================
+        // ★ 2. 교사 설정 복귀 기본 비밀번호
+        // =========================================================================
+        const DEFAULT_TEACHER_PIN = "1234";
+
         const GAS_URL_STORAGE_KEY = 'pe_gas_webapp_url';
+        const TEACHER_PIN_STORAGE_KEY = 'pe_teacher_pin_code';
         const LOCAL_SHAPES_KEY = 'pe_shape_skills_save';
+
+        // 태블릿/iOS Safari 등 최상단에서 아래로 당길 때 새로고침 제스처 추가 차단
+        (function preventPullToRefresh() {
+            let touchStartY = 0;
+            document.addEventListener('touchstart', function(e) {
+                if (e.touches.length === 1) {
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            document.addEventListener('touchmove', function(e) {
+                const touchY = e.touches[0].clientY;
+                const touchDiff = touchY - touchStartY;
+                if (window.scrollY === 0 && touchDiff > 0) {
+                    // 내부 스크롤 컨테이너가 아닌 경우 최상단 당김 새로고침 차단
+                    const scrollableParent = e.target.closest('.custom-scrollbar');
+                    if (!scrollableParent || scrollableParent.scrollTop === 0) {
+                        e.preventDefault();
+                    }
+                }
+            }, { passive: false });
+        })();
+
+        function getTeacherPin() {
+            return localStorage.getItem(TEACHER_PIN_STORAGE_KEY) || DEFAULT_TEACHER_PIN;
+        }
 
         function getGasUrl() {
             const saved = localStorage.getItem(GAS_URL_STORAGE_KEY);
@@ -764,10 +844,65 @@
         }
 
         // ==========================================
-        // 교사 설정 모드 <-> 학생 모드 전환
+        // 교사 설정 모드 <-> 학생 모드 전환 및 비밀번호 인증
         // ==========================================
-        function toggleStudentMode() {
-            state.isStudentMode = !state.isStudentMode;
+        function handleModeSwitchClick() {
+            if (!state.isStudentMode) {
+                setStudentMode(true);
+            } else {
+                toggleTeacherAuthModal(true);
+            }
+        }
+
+        function toggleTeacherAuthModal(show) {
+            const modal = document.getElementById('modal-teacher-auth');
+            const input = document.getElementById('input-verify-pin');
+            const errMsg = document.getElementById('pin-error-msg');
+            modal.classList.toggle('hidden', !show);
+            if (show) {
+                input.value = '';
+                errMsg.classList.add('hidden');
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        function verifyTeacherPin(e) {
+            e.preventDefault();
+            const entered = document.getElementById('input-verify-pin').value;
+            const correctPin = getTeacherPin();
+
+            if (entered === correctPin) {
+                toggleTeacherAuthModal(false);
+                setStudentMode(false);
+            } else {
+                const errMsg = document.getElementById('pin-error-msg');
+                errMsg.classList.remove('hidden');
+                document.getElementById('input-verify-pin').value = '';
+                document.getElementById('input-verify-pin').focus();
+            }
+        }
+
+        function togglePinSettingsModal(show) {
+            if (state.isStudentMode) return;
+            const modal = document.getElementById('modal-pin-settings');
+            modal.classList.toggle('hidden', !show);
+            if (show) {
+                document.getElementById('input-new-pin').value = getTeacherPin();
+                setTimeout(() => document.getElementById('input-new-pin').focus(), 50);
+            }
+        }
+
+        function saveNewTeacherPin(e) {
+            e.preventDefault();
+            const newPin = document.getElementById('input-new-pin').value.trim();
+            if (!newPin) return;
+            localStorage.setItem(TEACHER_PIN_STORAGE_KEY, newPin);
+            togglePinSettingsModal(false);
+            showToast("교사 복귀 비밀번호가 변경 저장되었습니다.");
+        }
+
+        function setStudentMode(enableStudent) {
+            state.isStudentMode = enableStudent;
             applyStudentModeUI();
 
             if (state.isStudentMode) {
@@ -778,7 +913,7 @@
                         switchTab('tournament');
                     }
                 }
-                showToast("학생 모드로 전환되었습니다. (팀원/대진 변경 잠금 · 승자 클릭 가능)");
+                showToast("학생 모드로 전환되었습니다. (승자 클릭 진출 · 재클릭 시 취소)");
             } else {
                 showToast("교사 설정 모드로 복귀했습니다. 모든 설정이 활성화됩니다.");
             }
@@ -804,7 +939,7 @@
                 badge.classList.remove('hidden');
 
                 toggleBtn.className = "px-3.5 py-1.5 text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold rounded-lg transition-all flex items-center gap-1.5 border border-slate-600 shadow-sm";
-                toggleBtn.innerHTML = `<i class="fa-solid fa-unlock-keyhole"></i> <span>교사 설정 복귀</span>`;
+                toggleBtn.innerHTML = `<i class="fa-solid fa-lock"></i> <span>교사 설정 복귀</span>`;
 
                 document.getElementById('tab-label-4').innerText = "팀 결과 확인";
                 document.getElementById('tab-label-5').innerText = "토너먼트 대진표";
@@ -835,6 +970,7 @@
             }
 
             renderTeamResults();
+            renderAllTournamentBrackets();
         }
 
         function getSavedShapes() {
@@ -852,8 +988,10 @@
 
         function clearLocalStorageAndReload() {
             const currentUrl = getGasUrl();
+            const currentPin = getTeacherPin();
             localStorage.clear();
             if (currentUrl) localStorage.setItem(GAS_URL_STORAGE_KEY, currentUrl);
+            if (currentPin) localStorage.setItem(TEACHER_PIN_STORAGE_KEY, currentPin);
             showToast("도형 캐시 데이터가 초기화되었습니다.");
             loadDataFromGoogleSheet();
         }
@@ -1333,7 +1471,7 @@
         }
 
         // ==========================================
-        // 토너먼트 대진표 (팀전 / 개인전 통합)
+        // ⭐ 부전승 최소화 토너먼트 대진표 엔진
         // ==========================================
         function switchTournamentMode(mode, autoGenerate = true) {
             if (state.isStudentMode) return;
@@ -1355,7 +1493,7 @@
                 btnTeam.className = "px-4 py-1.5 text-xs font-extrabold rounded-lg transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
                 ctrlInd.classList.remove('hidden');
                 ctrlTeam.classList.add('hidden');
-                if (autoGenerate) generateIndividualTournamentFromRoster('ALL', false);
+                if (autoGenerate) generateIndividualTournamentFromRoster('GENDER_SPLIT', false);
             }
         }
 
@@ -1389,7 +1527,7 @@
             showToast(`${count}개 팀 새 대진표가 생성되었습니다.`);
         }
 
-        function generateIndividualTournamentFromRoster(subMode = 'ALL', shouldSwitchTab = true) {
+        function generateIndividualTournamentFromRoster(subMode = 'GENDER_SPLIT', shouldSwitchTab = true) {
             if (state.isStudentMode) return;
             const activeStudents = getFilteredStudents().filter(s => s.active);
             if (activeStudents.length < 2) {
@@ -1432,6 +1570,41 @@
             }
         }
 
+        // ⭐ 특정 대진표(예: 남학생부만 또는 여학생부만) 개별 재배정(다시 섞기)
+        function reshuffleSingleBracket(bracketIdx) {
+            if (state.isStudentMode) return;
+            const target = state.tournament.brackets[bracketIdx];
+            if (!target) return;
+
+            const reshuffledParticipants = shuffle(target.participants);
+            const built = buildSingleBracket(reshuffledParticipants);
+            
+            state.tournament.brackets[bracketIdx] = {
+                ...target,
+                participants: reshuffledParticipants,
+                rounds: built.rounds,
+                champion: null
+            };
+            renderAllTournamentBrackets();
+            showToast(`[${target.title}] 대진표가 새롭게 재편성되었습니다!`);
+        }
+
+        // ⭐ 특정 대진표만 승패 초기화
+        function resetSingleBracket(bracketIdx) {
+            if (state.isStudentMode) return;
+            const target = state.tournament.brackets[bracketIdx];
+            if (!target) return;
+
+            const built = buildSingleBracket(target.participants);
+            state.tournament.brackets[bracketIdx] = {
+                ...target,
+                rounds: built.rounds,
+                champion: null
+            };
+            renderAllTournamentBrackets();
+            showToast(`[${target.title}] 승패 기록이 초기화되었습니다.`);
+        }
+
         function shuffleAllBrackets() {
             if (state.isStudentMode || !state.tournament.brackets.length) return;
             const updated = state.tournament.brackets.map(b => ({
@@ -1439,13 +1612,13 @@
                 participants: shuffle(b.participants)
             }));
             setTournamentBrackets(updated);
-            showToast("대진 시드가 무작위로 다시 추첨되었습니다!");
+            showToast("전체 대진 시드가 무작위로 다시 추첨되었습니다!");
         }
 
         function resetAllBrackets() {
             if (state.isStudentMode || !state.tournament.brackets.length) return;
             setTournamentBrackets(state.tournament.brackets);
-            showToast("경기 승패 기록이 초기화되었습니다.");
+            showToast("전체 경기 승패 기록이 초기화되었습니다.");
         }
 
         function setTournamentBrackets(bracketConfigs) {
@@ -1463,54 +1636,110 @@
             renderAllTournamentBrackets();
         }
 
+        // ⭐ 부전승(BYE) 최소화 대진표 빌드 알고리즘
+        // 예: 6명일 경우 4강 본선을 기준으로 초과 인원인 2경기(4명)만 1라운드 예선을 치르고 나머지 2명만 부전승으로 4강 직행
         function buildSingleBracket(participants) {
             const n = participants.length;
-            let bracketSize = 2;
-            while (bracketSize < n) bracketSize *= 2;
+            if (n < 2) return { rounds: [], champion: null };
 
-            const byeCount = bracketSize - n;
-            const seededSlots = [];
+            // n보다 작거나 같은 최대 2의 거듭제곱 (예: 6 -> 4, 10 -> 8, 13 -> 8)
+            let baseSize = 2;
+            while (baseSize * 2 <= n) baseSize *= 2;
+
+            // 정확히 2의 거듭제곱(4, 8, 16명)이면 부전승이 0명!
+            if (n === baseSize) {
+                const totalRounds = Math.log2(baseSize);
+                const rounds = [];
+
+                const round1Matches = [];
+                for (let i = 0; i < baseSize; i += 2) {
+                    round1Matches.push({
+                        id: `r0_m${i / 2}`,
+                        team1: participants[i],
+                        team2: participants[i + 1],
+                        winner: null
+                    });
+                }
+                rounds.push(round1Matches);
+
+                for (let r = 1; r < totalRounds; r++) {
+                    const prevCount = rounds[r - 1].length;
+                    const currMatches = [];
+                    for (let i = 0; i < prevCount; i += 2) {
+                        currMatches.push({
+                            id: `r${r}_m${i / 2}`,
+                            team1: null,
+                            team2: null,
+                            winner: null
+                        });
+                    }
+                    rounds.push(currMatches);
+                }
+                return { rounds, champion: null };
+            }
+
+            // 2의 거듭제곱이 아닐 때: 예선 경기 수(prelimMatchesCount = n - baseSize)만큼만 1라운드 진행
+            // 나머지 (baseSize - prelimMatchesCount)명은 부전승으로 2라운드 본선에 즉시 안착
+            const prelimMatchesCount = n - baseSize;
+            const totalMainSlots = baseSize; // 본선(2라운드) 총 진출 슬롯 수
+            
+            // 본선 슬롯(baseSize개) 중 어느 슬롯에 예선 승자가 들어갈지 균등 분산 배치
+            const prelimSlotIndices = new Set();
+            const step = totalMainSlots / prelimMatchesCount;
+            for (let i = 0; i < prelimMatchesCount; i++) {
+                prelimSlotIndices.add(Math.floor(i * step));
+            }
+
             let pIdx = 0;
+            const round1Matches = [];
+            const round2Slots = new Array(totalMainSlots).fill(null);
 
-            for (let i = 0; i < bracketSize / 2; i++) {
-                seededSlots.push(participants[pIdx++]);
-                if (i < byeCount) {
-                    seededSlots.push('BYE');
+            for (let slot = 0; slot < totalMainSlots; slot++) {
+                if (prelimSlotIndices.has(slot)) {
+                    // 이 슬롯은 1라운드(예선) 승자가 올라오는 자리
+                    const t1 = participants[pIdx++];
+                    const t2 = participants[pIdx++];
+                    round1Matches.push({
+                        id: `r0_m${round1Matches.length}`,
+                        team1: t1,
+                        team2: t2,
+                        winner: null,
+                        targetNextMatchIdx: Math.floor(slot / 2),
+                        targetNextSlot: (slot % 2 === 0) ? 'team1' : 'team2',
+                        targetMainSlot: slot
+                    });
                 } else {
-                    seededSlots.push(participants[pIdx++]);
+                    // 이 슬롯은 부전승자가 본선에 바로 대기하는 자리
+                    round2Slots[slot] = participants[pIdx++];
                 }
             }
 
-            const totalRounds = Math.log2(bracketSize);
-            const rounds = [];
+            const totalRounds = Math.log2(baseSize) + 1;
+            const rounds = [round1Matches];
 
-            const round1Matches = [];
-            for (let i = 0; i < bracketSize; i += 2) {
-                const t1 = seededSlots[i];
-                const t2 = seededSlots[i + 1];
-                let winner = null;
-                if (t2 === 'BYE') winner = t1;
-                else if (t1 === 'BYE') winner = t2;
-
-                round1Matches.push({
-                    id: `r0_m${i / 2}`,
-                    team1: t1,
-                    team2: t2,
-                    winner: winner
+            // 2라운드(본선 1회전) 구성
+            const round2Matches = [];
+            for (let i = 0; i < totalMainSlots; i += 2) {
+                round2Matches.push({
+                    id: `r1_m${i / 2}`,
+                    team1: round2Slots[i],
+                    team2: round2Slots[i + 1],
+                    winner: null,
+                    isByeSlot1: round2Slots[i] !== null,
+                    isByeSlot2: round2Slots[i + 1] !== null
                 });
             }
-            rounds.push(round1Matches);
+            rounds.push(round2Matches);
 
-            for (let r = 1; r < totalRounds; r++) {
-                const prevMatches = rounds[r - 1];
+            // 3라운드 이후(4강, 결승 등) 구성
+            for (let r = 2; r < totalRounds; r++) {
+                const prevCount = rounds[r - 1].length;
                 const currMatches = [];
-                for (let i = 0; i < prevMatches.length; i += 2) {
-                    const m1 = prevMatches[i];
-                    const m2 = prevMatches[i + 1];
+                for (let i = 0; i < prevCount; i += 2) {
                     currMatches.push({
                         id: `r${r}_m${i / 2}`,
-                        team1: m1.winner || null,
-                        team2: m2.winner || null,
+                        team1: null,
+                        team2: null,
                         winner: null
                     });
                 }
@@ -1520,6 +1749,7 @@
             return { rounds, champion: null };
         }
 
+        // ⭐ 승자 선택 및 재클릭 시 선택 취소(토글) 처리
         function selectBracketMatchWinner(bracketIdx, roundIdx, matchIdx, slotNum) {
             const bracket = state.tournament.brackets[bracketIdx];
             if (!bracket) return;
@@ -1528,32 +1758,58 @@
             const match = rounds[roundIdx][matchIdx];
             const selectedName = slotNum === 1 ? match.team1 : match.team2;
 
-            if (!selectedName || selectedName === 'BYE') return;
+            if (!selectedName) return;
 
-            match.winner = selectedName;
+            // 이미 승자로 선택된 이름을 다시 클릭한 경우 -> 선택 취소(초기화)
+            const isUndo = (match.winner === selectedName);
+            match.winner = isUndo ? null : selectedName;
+            const nextValue = isUndo ? null : selectedName;
 
             if (roundIdx + 1 < rounds.length) {
-                const nextMatchIdx = Math.floor(matchIdx / 2);
-                const nextSlot = (matchIdx % 2 === 0) ? 'team1' : 'team2';
-                rounds[roundIdx + 1][nextMatchIdx][nextSlot] = selectedName;
-                rounds[roundIdx + 1][nextMatchIdx].winner = null;
+                // 1라운드(예선)가 targetNextMatchIdx를 가진 비대칭 브래킷인지 확인
+                if (roundIdx === 0 && match.targetNextMatchIdx !== undefined) {
+                    const nextM = rounds[1][match.targetNextMatchIdx];
+                    nextM[match.targetNextSlot] = nextValue;
+                    nextM.winner = null;
 
-                for (let r = roundIdx + 2; r < rounds.length; r++) {
-                    const mIdx = Math.floor(matchIdx / Math.pow(2, r - roundIdx));
-                    const sName = (Math.floor(matchIdx / Math.pow(2, r - roundIdx - 1)) % 2 === 0) ? 'team1' : 'team2';
-                    rounds[r][mIdx][sName] = null;
-                    rounds[r][mIdx].winner = null;
+                    // 2라운드 이후 연쇄 초기화
+                    clearDownstreamMatches(rounds, 1, match.targetNextMatchIdx);
+                } else {
+                    const nextMatchIdx = Math.floor(matchIdx / 2);
+                    const nextSlot = (matchIdx % 2 === 0) ? 'team1' : 'team2';
+                    rounds[roundIdx + 1][nextMatchIdx][nextSlot] = nextValue;
+                    rounds[roundIdx + 1][nextMatchIdx].winner = null;
+
+                    clearDownstreamMatches(rounds, roundIdx + 1, nextMatchIdx);
                 }
                 bracket.champion = null;
             } else {
-                bracket.champion = selectedName;
-                showToast(`🎉 [${bracket.title}] 최종 우승: ${selectedName}!`);
+                // 결승전 처리
+                bracket.champion = nextValue;
+                if (!isUndo) {
+                    showToast(`🎉 [${bracket.title}] 최종 우승: ${selectedName}!`);
+                }
+            }
+
+            if (isUndo) {
+                showToast(`'${selectedName}' 승리 선택이 취소되었습니다.`);
             }
 
             renderAllTournamentBrackets();
         }
 
-        function getRoundTitle(roundIdx, totalRounds) {
+        function clearDownstreamMatches(rounds, fromRoundIdx, fromMatchIdx) {
+            let currMatchIdx = fromMatchIdx;
+            for (let r = fromRoundIdx + 1; r < rounds.length; r++) {
+                const nextMatchIdx = Math.floor(currMatchIdx / 2);
+                const nextSlot = (currMatchIdx % 2 === 0) ? 'team1' : 'team2';
+                rounds[r][nextMatchIdx][nextSlot] = null;
+                rounds[r][nextMatchIdx].winner = null;
+                currMatchIdx = nextMatchIdx;
+            }
+        }
+
+        function getRoundTitle(roundIdx, totalRounds, hasPrelim) {
             const remaining = totalRounds - roundIdx;
             if (remaining === 1) return '🏆 결승전';
             if (remaining === 2) return '🔥 준결승 (4강)';
@@ -1585,15 +1841,30 @@
                 };
                 const badgeClass = badgeStyles[bracket.badgeColor] || badgeStyles.indigo;
 
+                // 각 대진표별 개별 재추첨 / 초기화 버튼 (교사 모드에서만 표시)
+                const individualControlsHtml = !state.isStudentMode ? `
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="reshuffleSingleBracket(${bIdx})" class="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg transition-colors flex items-center gap-1 shadow-2xs">
+                            <i class="fa-solid fa-shuffle"></i> 대진 다시 섞기
+                        </button>
+                        <button onclick="resetSingleBracket(${bIdx})" class="px-2.5 py-1 text-[11px] font-bold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg transition-colors flex items-center gap-1 shadow-2xs">
+                            <i class="fa-solid fa-rotate-left"></i> 승패 초기화
+                        </button>
+                    </div>
+                ` : '';
+
                 const headerHtml = `
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
-                        <span class="px-3 py-1 rounded-lg text-xs font-extrabold border ${badgeClass}">${escapeHtml(bracket.title)}</span>
-                        ${bracket.champion ? `
-                            <div class="bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 px-3.5 py-1 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
-                                <i class="fa-solid fa-crown text-white"></i>
-                                <span>최종 우승: <span class="underline">${escapeHtml(bracket.champion)}</span></span>
-                            </div>
-                        ` : ''}
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-lg text-xs font-extrabold border ${badgeClass}">${escapeHtml(bracket.title)}</span>
+                            ${bracket.champion ? `
+                                <div class="bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 px-3.5 py-1 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
+                                    <i class="fa-solid fa-crown text-white"></i>
+                                    <span>최종 우승: <span class="underline">${escapeHtml(bracket.champion)}</span></span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${individualControlsHtml}
                     </div>
                 `;
 
@@ -1602,10 +1873,16 @@
 
                 const rounds = bracket.rounds;
                 const totalRounds = rounds.length;
+                const hasPrelim = rounds[0] && rounds[0][0] && rounds[0][0].targetNextMatchIdx !== undefined;
 
                 rounds.forEach((matches, rIdx) => {
                     const roundCol = document.createElement('div');
-                    roundCol.className = 'flex-1 min-w-[200px] flex flex-col';
+                    roundCol.className = 'flex-1 min-w-[205px] flex flex-col';
+
+                    let titleText = getRoundTitle(rIdx, totalRounds, hasPrelim);
+                    if (rIdx === 0 && hasPrelim) {
+                        titleText = `1라운드 (예선 · ${matches.length}경기)`;
+                    }
 
                     const rHeader = document.createElement('div');
                     rHeader.className = `text-center py-1.5 px-3 rounded-xl font-extrabold text-xs mb-3 ${
@@ -1613,7 +1890,7 @@
                         ? 'bg-amber-100 text-amber-800 border border-amber-300' 
                         : 'bg-white text-slate-700 border border-slate-200'
                     }`;
-                    rHeader.innerText = getRoundTitle(rIdx, totalRounds);
+                    rHeader.innerText = titleText;
                     roundCol.appendChild(rHeader);
 
                     const matchesWrapper = document.createElement('div');
@@ -1623,24 +1900,31 @@
                         const card = document.createElement('div');
                         card.className = 'bg-white border-2 border-slate-200 rounded-xl p-2 shadow-sm space-y-1.5';
 
-                        const renderSlot = (name, slotNum) => {
-                            const isBye = name === 'BYE';
+                        const renderSlot = (name, slotNum, isByeDirect) => {
                             const isWinner = match.winner && match.winner === name;
-                            const isLoser = match.winner && match.winner !== name && !isBye;
-                            const isClickable = name && !isBye;
+                            const isLoser = match.winner && match.winner !== name;
+                            const isClickable = Boolean(name);
 
                             let slotClass = 'bg-slate-50 border border-slate-200 text-slate-700';
-                            if (isBye) slotClass = 'bg-slate-100 border border-dashed border-slate-300 text-slate-400 italic';
-                            else if (!name) slotClass = 'bg-slate-100/50 border border-slate-200 text-slate-400';
-                            else if (isWinner) slotClass = 'bg-indigo-600 border-indigo-600 text-white font-extrabold shadow-sm';
-                            else if (isLoser) slotClass = 'bg-slate-100 border-slate-200 text-slate-400 line-through opacity-70';
-                            else if (isClickable) slotClass += ' hover:border-indigo-400 hover:bg-indigo-50/50 cursor-pointer';
+                            if (!name) {
+                                slotClass = 'bg-slate-100/50 border border-dashed border-slate-200 text-slate-400';
+                            } else if (isWinner) {
+                                slotClass = 'bg-indigo-600 border-indigo-600 text-white font-extrabold shadow-sm cursor-pointer hover:bg-indigo-700';
+                            } else if (isLoser) {
+                                slotClass = 'bg-slate-100 border-slate-200 text-slate-400 line-through opacity-70 cursor-pointer hover:opacity-100';
+                            } else if (isClickable) {
+                                slotClass += ' hover:border-indigo-400 hover:bg-indigo-50/50 cursor-pointer';
+                            }
 
                             return `
                                 <div ${isClickable ? `onclick="selectBracketMatchWinner(${bIdx}, ${rIdx}, ${mIdx}, ${slotNum})"` : ''} 
-                                     class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between transition-all ${slotClass}">
-                                    <span class="truncate font-bold">${name ? (isBye ? '부전승 (BYE)' : escapeHtml(name)) : '대기 중...'}</span>
-                                    ${isWinner ? '<span class="text-[9px] bg-amber-400 text-slate-900 px-1.5 py-0.2 rounded font-extrabold ml-1">WIN</span>' : ''}
+                                     title="${isWinner ? '다시 클릭하면 승자 선택이 취소됩니다' : (isClickable ? '클릭하여 승자 선택' : '')}"
+                                     class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between transition-all select-none ${slotClass}">
+                                    <span class="truncate font-bold">${name ? escapeHtml(name) : '예선 승자 대기'}</span>
+                                    <div class="flex items-center gap-1 ml-1 shrink-0">
+                                        ${isByeDirect && !isWinner && !isLoser ? '<span class="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.2 rounded font-bold">부전승</span>' : ''}
+                                        ${isWinner ? '<span class="text-[9px] bg-amber-400 text-slate-900 px-1.5 py-0.2 rounded font-extrabold">WIN</span>' : ''}
+                                    </div>
                                 </div>
                             `;
                         };
@@ -1648,10 +1932,10 @@
                         card.innerHTML = `
                             <div class="text-[10px] font-bold text-slate-400 flex justify-between px-1">
                                 <span>경기 ${mIdx + 1}</span>
-                                ${match.team2 === 'BYE' || match.team1 === 'BYE' ? '<span class="text-indigo-500">자동 진출</span>' : '<span>승자 클릭</span>'}
+                                <span>${match.winner ? '재클릭 시 취소' : '승자 클릭'}</span>
                             </div>
-                            ${renderSlot(match.team1, 1)}
-                            ${renderSlot(match.team2, 2)}
+                            ${renderSlot(match.team1, 1, match.isByeSlot1)}
+                            ${renderSlot(match.team2, 2, match.isByeSlot2)}
                         `;
                         matchesWrapper.appendChild(card);
                     });
